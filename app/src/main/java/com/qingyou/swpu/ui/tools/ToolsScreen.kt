@@ -1,0 +1,255 @@
+package com.qingyou.swpu.ui.tools
+
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.qingyou.swpu.ui.PredictiveSlideOver
+import com.qingyou.swpu.ui.ScreenScaffold
+import com.qingyou.swpu.ui.TabletUi
+import com.qingyou.swpu.ui.calendar.MiniCalendarScreen
+import com.qingyou.swpu.ui.news.DeanNewsScreen
+import com.qingyou.swpu.ui.settings.SettingsAccents
+import com.qingyou.swpu.ui.settings.SettingsPage
+import com.qingyou.swpu.ui.settings.SettingsSectionTitle
+import com.qingyou.swpu.ui.settings.settingsCardBase
+import top.yukonga.miuix.kmp.squircle.squircleSurface
+
+/**
+ * 工具箱页：
+ * - 月视图日历（节假日调休 + 个人课表 + 考试日期联动）
+ * - 教务处通知（西南石油大学教务处官网通知公告 & 新闻报道）
+ * - 宿舍电费快捷入口（跳转后勤服务网 hqfw.swpu.edu.cn，不在本地存任何后勤凭据）
+ */
+@Composable
+fun ToolsScreen(
+    initialSub: String? = null,
+    onBack: () -> Unit = {},
+) {
+    val ctx = LocalContext.current
+    var sub by remember(initialSub) { mutableStateOf(initialSub) }
+    val isWide = TabletUi.enabled.value && LocalConfiguration.current.screenWidthDp >= 600
+
+    LaunchedEffect(initialSub) {
+        if (initialSub != null) sub = initialSub
+    }
+
+    fun openElectricityPortal() {
+        runCatching {
+            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://hqfw.swpu.edu.cn")))
+        }.onFailure {
+            Toast.makeText(ctx, "无法打开浏览器，请手动访问 hqfw.swpu.edu.cn", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    @Composable
+    fun ToolListPage() {
+        ScreenScaffold(hideBottomBar = true) {
+            SettingsPage(title = "工具箱", onBack = onBack, expandable = true) {
+                Spacer(Modifier.height(8.dp))
+                SettingsSectionTitle("校园服务与日程")
+                BoxWithConstraints(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                ) {
+                    if (this.maxWidth >= 460.dp) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ToolTile(
+                                    title = "月视图日历",
+                                    subtitle = "官方节假日调休、课表与考试日期联动",
+                                    icon = Icons.Filled.CalendarMonth,
+                                    accent = SettingsAccents.Blue,
+                                    onClick = { sub = "calendar" },
+                                    modifier = Modifier.weight(1f),
+                                )
+                                ToolTile(
+                                    title = "教务处通知",
+                                    subtitle = "通知公告与新闻报道，支持附件下载",
+                                    icon = Icons.Filled.Campaign,
+                                    accent = SettingsAccents.Green,
+                                    onClick = { sub = "news" },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            ToolTile(
+                                title = "宿舍电费",
+                                subtitle = "前往后勤服务网 (hqfw.swpu.edu.cn) 查询与充值",
+                                icon = Icons.Filled.Bolt,
+                                accent = SettingsAccents.Orange,
+                                onClick = { openElectricityPortal() },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            ToolTile(
+                                title = "月视图日历",
+                                subtitle = "官方节假日调休、课表与考试日期联动",
+                                icon = Icons.Filled.CalendarMonth,
+                                accent = SettingsAccents.Blue,
+                                onClick = { sub = "calendar" },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            ToolTile(
+                                title = "教务处通知",
+                                subtitle = "通知公告与新闻报道，支持附件下载",
+                                icon = Icons.Filled.Campaign,
+                                accent = SettingsAccents.Green,
+                                onClick = { sub = "news" },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            ToolTile(
+                                title = "宿舍电费",
+                                subtitle = "前往后勤服务网 (hqfw.swpu.edu.cn) 查询与充值",
+                                icon = Icons.Filled.Bolt,
+                                accent = SettingsAccents.Orange,
+                                onClick = { openElectricityPortal() },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+    }
+
+    if (isWide) {
+        androidx.activity.compose.BackHandler(enabled = sub != null) { sub = null }
+        when (sub) {
+            "calendar" -> MiniCalendarScreen(onBack = { sub = null })
+            "news" -> DeanNewsScreen(onBack = { sub = null })
+            else -> ToolListPage()
+        }
+    } else {
+        PredictiveSlideOver(
+            childKey = sub,
+            onRequestClose = { sub = null },
+            parent = { ToolListPage() },
+            child = { key ->
+                when (key) {
+                    "calendar" -> MiniCalendarScreen(onBack = { sub = null })
+                    "news" -> DeanNewsScreen(onBack = { sub = null })
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ToolTile(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "toolTilePress",
+    )
+    val cardColor = settingsCardBase()
+    Column(
+        modifier
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (pressed) lerp(cardColor, scheme.onSurface, 0.05f) else cardColor)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .squircleSurface(color = accent, cornerRadius = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, null, Modifier.size(22.dp), tint = Color.White)
+            }
+            Spacer(Modifier.weight(1f))
+            Box(
+                Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(scheme.onSurface.copy(alpha = 0.05f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Outlined.ChevronRight,
+                    null,
+                    Modifier.size(15.dp),
+                    tint = scheme.onSurfaceVariant.copy(alpha = 0.7f),
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(
+            title,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = scheme.onSurface,
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            subtitle,
+            fontSize = 12.5.sp,
+            lineHeight = 17.sp,
+            color = scheme.onSurfaceVariant,
+        )
+    }
+}

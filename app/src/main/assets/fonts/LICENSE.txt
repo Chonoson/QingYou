@@ -1,0 +1,10 @@
+MiSans 字体使用声明
+
+本应用使用了 MiSans 字体（MiSans Latin VF），版权归小米科技有限责任公司所有。
+
+字体文件（MiSansLatinVF.ttf）未经任何修改，仅通过可变字重轴（wght）在运行时取不同字重
+用于界面渲染，不构成对字体的改编或二次开发。
+
+MiSans 字体不单独对外分发或售卖，仅作为本应用界面的一部分随应用分发。
+MiSans 许可协议全文见应用内「设置 → 开源许可」，或访问
+https://hyperos.mi.com/font/en/misans/

@@ -1,0 +1,52 @@
+轻柚 (QingYou)
+Copyright 2026 QingYou Contributors
+
+Based on GZMTU View (https://github.com/HZzzHe/GzmtuView,
+upstream commit 216e76feea39f250bf26bf2ad2aa9460f5dc8c5e)
+Copyright 2026 HZzzHe
+Licensed under the Apache License, Version 2.0.
+
+Major modifications from GZMTU View:
+- Refactored package namespace from com.gzmtuview to com.qingyou.swpu and
+  renamed application/widget symbols for Southwest Petroleum University (SWPU).
+- Replaced ZFClient / RsaEncryptor (Zhengfang 9.0) with EduClient abstraction,
+  EncryptedSharedPreferences SessionCookieStore, and WiseduSwpuClient targeting
+  https://deanservices.swpu.edu.cn.
+- Replaced GZMTU physical test and Guangzhou climate-based electric fee
+  estimator (PhysicalTest, ElectricFee, WeatherService, weather_pack.json)
+  with SWPU Dean's Office news reader, monthly mini calendar, and external
+  dormitory electricity portal shortcut.
+- Updated SectionTime to SWPU's 12-section timetable and enforced strict
+  local-only storage boundaries (android:allowBackup="false").
+
+--- Upstream GZMTU View NOTICE ---
+
+This product includes software developed at
+The Android Open Source Project (https://source.android.com/), licensed under
+the Apache License, Version 2.0.
+
+This product includes code derived from AndroidLiquidGlass
+(https://github.com/Kyant0/AndroidLiquidGlass), Copyright 2025 Kyant, licensed
+under the Apache License, Version 2.0. The derived files live under
+app/src/main/java/com/qingyou/swpu/ui/glass/ and each carries a header
+naming the upstream file it came from; a copy of the upstream license text is
+kept at third_party/AndroidLiquidGlass-LICENSE.txt.
+
+This product depends on io.github.kyant0:shapes (part of the AndroidLiquidGlass
+repository), Copyright 2025 Kyant, licensed under the Apache License, Version
+2.0; a copy of its license text is kept at third_party/Shapes-LICENSE.txt.
+
+This product bundles the MiSans Latin VF font
+(app/src/main/assets/fonts/MiSansLatinVF.ttf), Copyright Xiaomi Inc.,
+used under the MiSans font license agreement
+(https://hyperos.mi.com/font/en/misans/). The font file is used unmodified
+and is not sold separately.
+
+This product includes code derived from NexioUI
+(https://github.com/HaoZai000/NexioUI), Copyright 2026 HaoZai000, licensed
+under the Apache License, Version 2.0. The derived file is
+app/src/main/java/com/qingyou/swpu/ui/glass/DynamicBackground.kt (the background
+painter pipeline and AGSL fragment ported from NexioUI's BgEffect components,
+modified for this project). NexioUI's NOTICE contents are reproduced at
+third_party/NexioUI-NOTICE.txt; a copy of the Apache-2.0 license text is at
+third_party/NexioUI-LICENSE.txt.
