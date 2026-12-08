@@ -780,22 +780,66 @@ private fun ExamTabContent(
                         Text("暂无考试安排")
                     }
                 }
-                else -> LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .nestedScroll(nestedScrollConnection)
-                        .padding(start = 16.dp, end = 16.dp),
-                    contentPadding = PaddingValues(top = topPadding + 16.dp, bottom = 100.dp),
-                ) {
-                    // 所有考试并进一张磨砂卡，行内排版对齐搜索页结果行
-                    item {
-                        ExamCardSurface {
-                            exams.forEach { e ->
-                                ExamRow(e, showCountdown)
+                else -> {
+                    val now = remember { LocalDateTime.now() }
+                    val upcoming = remember(exams) {
+                        exams
+                            .filter { e ->
+                                val s = parseExamStart(e.kssj)
+                                s == null || !s.isBefore(now)
+                            }
+                            .sortedBy { parseExamStart(it.kssj) ?: LocalDateTime.MAX }
+                    }
+                    val finished = remember(exams) {
+                        exams
+                            .filter { e ->
+                                val s = parseExamStart(e.kssj)
+                                s != null && s.isBefore(now)
+                            }
+                            .sortedByDescending { parseExamStart(it.kssj) }
+                    }
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .nestedScroll(nestedScrollConnection)
+                            .padding(start = 16.dp, end = 16.dp),
+                        contentPadding = PaddingValues(top = topPadding + 16.dp, bottom = 100.dp),
+                    ) {
+                        if (upcoming.isNotEmpty()) {
+                            item {
+                                Text(
+                                    "待考科目（${upcoming.size}）",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MiuixTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
+                                )
+                                ExamCardSurface {
+                                    upcoming.forEach { e ->
+                                        ExamRow(e, showCountdown, finished = false)
+                                    }
+                                }
+                                Spacer(Modifier.height(16.dp))
                             }
                         }
-                        Spacer(Modifier.height(12.dp))
+                        if (finished.isNotEmpty()) {
+                            item {
+                                Text(
+                                    "已考科目（${finished.size}）",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
+                                )
+                                ExamCardSurface {
+                                    finished.forEach { e ->
+                                        ExamRow(e, showCountdown = false, finished = true)
+                                    }
+                                }
+                                Spacer(Modifier.height(12.dp))
+                            }
+                        }
                     }
                 }
             }
@@ -803,17 +847,23 @@ private fun ExamTabContent(
     }
 }
 
-/** 一门考试一行：左课程色条 + 课程名（右侧倒计时）+ 时间地点 + 考试名称/学院，排版对齐搜索页。 */
+/** 一门考试一行：未考科目亮色高亮 + 倒计时胶囊，已考科目整体弱化置灰。 */
 @Composable
 private fun ExamRow(
     e: ExamRecord,
     showCountdown: Boolean,
+    finished: Boolean = false,
 ) {
     val miuix = MiuixTheme.colorScheme
     val name = if (e.kcmc.isEmpty()) "未知课程" else e.kcmc
     val colorIndex = SchedulePageCache.courseColorIndexState.value
     val index = colorIndex?.get(name) ?: (abs(name.hashCode()) % kCoursePalette.size)
-    val accent = courseColorsForIndex(index, isSystemInDarkTheme()).second
+    val accent = if (finished) {
+        miuix.onSurfaceVariantSummary.copy(alpha = 0.32f)
+    } else {
+        courseColorsForIndex(index, isSystemInDarkTheme()).second
+    }
+    val textAlpha = if (finished) 0.52f else 1f
     val start = parseExamStart(e.kssj)
     val room = listOf(e.xqmc, e.jxlmc, e.cdmc).filter { it.isNotEmpty() }.joinToString(" ")
     val timeLine = buildString {
@@ -822,12 +872,11 @@ private fun ExamRow(
         if (e.zwh.isNotEmpty()) append(" · 座位 ").append(e.zwh)
     }
     val metaLine = listOf(e.ksmc, e.kkxy).filter { it.isNotEmpty() }.joinToString(" · ")
-    // IntrinsicSize.Min：色条高度 = 左侧「标题 + 第二行」的实际占高，换行/字号变化都跟得上
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
         Row(Modifier.height(IntrinsicSize.Min)) {
             Box(
                 Modifier
-                    .width(4.dp)
+                    .width(if (finished) 3.dp else 4.dp)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(2.dp))
                     .background(accent),
@@ -839,20 +888,37 @@ private fun ExamRow(
                         name,
                         modifier = Modifier.weight(1f),
                         style = MiuixTheme.textStyles.headline2,
-                        fontWeight = FontWeight.Medium,
-                        color = miuix.onSurfaceContainer,
+                        fontWeight = if (finished) FontWeight.Normal else FontWeight.SemiBold,
+                        color = miuix.onSurfaceContainer.copy(alpha = textAlpha),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (showCountdown && start != null) {
+                    if (finished) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "已结束",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = miuix.onSurfaceVariantSummary.copy(alpha = 0.65f),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(miuix.onSurfaceContainer.copy(alpha = 0.06f))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    } else if (showCountdown && start != null) {
                         examCountdownText(start)?.let { text ->
                             Spacer(Modifier.width(8.dp))
+                            val badgeColor = countdownColor(start)
                             Text(
                                 text,
                                 style = MiuixTheme.textStyles.footnote2,
                                 fontWeight = FontWeight.W700,
-                                color = countdownColor(start),
+                                color = badgeColor,
                                 maxLines = 1,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(badgeColor.copy(alpha = 0.14f))
+                                    .padding(horizontal = 8.dp, vertical = 3.dp),
                             )
                         }
                     }
@@ -861,7 +927,7 @@ private fun ExamRow(
                 Text(
                     timeLine,
                     style = MiuixTheme.textStyles.body2,
-                    color = miuix.onSurfaceVariantSummary,
+                    color = miuix.onSurfaceVariantSummary.copy(alpha = textAlpha),
                 )
             }
         }
@@ -871,7 +937,7 @@ private fun ExamRow(
                 metaLine,
                 style = MiuixTheme.textStyles.footnote1,
                 lineHeight = 19.sp,
-                color = miuix.onSurfaceVariantSummary.copy(alpha = 0.8f),
+                color = miuix.onSurfaceVariantSummary.copy(alpha = if (finished) 0.45f else 0.8f),
                 modifier = Modifier.padding(start = 16.dp),
             )
         }
@@ -907,9 +973,12 @@ private fun ExamCardSurface(
  */
 @Composable
 private fun countdownColor(start: LocalDateTime): Color {
-    val miuix = MiuixTheme.colorScheme
     val days = java.time.Duration.between(LocalDateTime.now(), start).toDays()
-    return if (days <= 7) miuix.onSurfaceContainer else miuix.onSurfaceVariantSummary
+    return if (days <= 7) {
+        if (isSystemInDarkTheme()) Color(0xFFFF8C5A) else Color(0xFFE65100)
+    } else {
+        MiuixTheme.colorScheme.primary
+    }
 }
 
 // ---- 成绩 Tab ----
@@ -959,14 +1028,23 @@ private fun GradeTabContent(
                     item {
                         ExamCardSurface {
                             Row(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
-                                StatItem("总学分", "%.1f".format(stats.totalCredits), scheme, Modifier.weight(1f))
-                                StatItem("平均绩点", "%.2f".format(stats.avgGpa), scheme, Modifier.weight(1f))
+                                StatItem("本学期学分", "%.1f".format(stats.totalCredits), scheme, Modifier.weight(1f))
+                                StatItem("本学期绩点", "%.2f".format(stats.avgGpa), scheme, Modifier.weight(1f))
                             }
                             grades.forEach { g ->
                                 GradeRow(g, scheme)
                             }
                         }
                         Spacer(Modifier.height(12.dp))
+                        Text(
+                            "绩点计算方法：单科绩点 = (分数 - 60) / 10 + 1（60 分以下绩点为 0）；\n" +
+                                "本学期绩点 = Σ(单科绩点 × 学分) / Σ本学期学分（不含挂科课程）。",
+                            fontSize = 11.5.sp,
+                            lineHeight = 17.sp,
+                            color = Wallpaper.adaptiveInk(scheme.onSurfaceVariant, variant = true),
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                        )
+                        Spacer(Modifier.height(16.dp))
                     }
                 }
             }
@@ -985,9 +1063,10 @@ private fun GradeRow(
     val colorIndex = SchedulePageCache.courseColorIndexState.value
     val index = colorIndex?.get(name) ?: (abs(name.hashCode()) % kCoursePalette.size)
     val accent = courseColorsForIndex(index, isSystemInDarkTheme()).second
+    val gpaText = g.computedGpaText
     val statLine = buildString {
         append("学分 ").append("%.1f".format(g.xf))
-        if (g.jd.isNotEmpty()) append(" · 绩点 ").append(g.jd)
+        if (gpaText.isNotEmpty()) append(" · 绩点 ").append(gpaText)
         if (g.kcxzmc.isNotEmpty()) append(" · ").append(g.kcxzmc)
     }
     val metaLine = listOf(g.kch, g.ksxz, g.cjbz).filter { it.isNotEmpty() }.joinToString(" · ")
@@ -1049,7 +1128,9 @@ private fun gradeWarn(): Color =
 
 @Composable
 private fun cjColor(cj: String): Color {
-    val v = cj.toDoubleOrNull()
+    val s = cj.trim()
+    if (s == "不及格" || s == "不合格") return gradeWarn()
+    val v = s.toDoubleOrNull()
     return if (v != null && v < 60) gradeWarn() else MiuixTheme.colorScheme.onSurfaceContainer
 }
 

@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.Handyman
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.ViewTimeline
 import androidx.compose.material.icons.outlined.Search
@@ -116,10 +117,11 @@ data class NavDest(
     val selectedIcon: ImageVector,
 )
 
-/** 底栏导航项：课表 / 考试（工具箱不再占底栏位，改从课表「更多」菜单进入）。 */
+/** 底栏导航项：课表 / 考试 / 工具箱。 */
 val NavDests: List<NavDest> = listOf(
     NavDest("课表", Icons.Filled.ViewTimeline, Icons.Filled.ViewTimeline),
     NavDest("考试", Icons.Filled.Assignment, Icons.Filled.Assignment),
+    NavDest("工具箱", Icons.Filled.Handyman, Icons.Filled.Handyman),
 )
 
 /** 底栏尾部槽位：搜索圆钮 / 「同步中」模块（接力动画期间为空，让旧件先退场）。 */
@@ -595,7 +597,7 @@ fun AppScreen(
             BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                 val searchSize = 54.dp
                 val actionGap = GlassNavigationBarDefaults.ActionSpacing
-                val barWidth = (maxWidth * 0.42f + actionGap + searchSize).coerceAtMost(maxWidth)
+                val barWidth = (maxWidth * 0.62f + actionGap + searchSize).coerceAtMost(maxWidth - 24.dp)
                 val barVisible = !host.hideBottomBar && !host.dialogActive && !bottomBarSuppressed &&
                     selectedIndex in items.indices
                 // 官方组件把缩小/淡出/模糊做在整条布局的离屏层里，层边界会把阴影裁成方框，

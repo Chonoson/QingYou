@@ -31,11 +31,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,16 +64,11 @@ import top.yukonga.miuix.kmp.squircle.squircleSurface
  */
 @Composable
 fun ToolsScreen(
-    initialSub: String? = null,
-    onBack: () -> Unit = {},
+    sub: String? = null,
+    onSubChange: (String?) -> Unit = {},
 ) {
     val ctx = LocalContext.current
-    var sub by remember(initialSub) { mutableStateOf(initialSub) }
     val isWide = TabletUi.enabled.value && LocalConfiguration.current.screenWidthDp >= 600
-
-    LaunchedEffect(initialSub) {
-        if (initialSub != null) sub = initialSub
-    }
 
     fun openElectricityPortal() {
         runCatching {
@@ -88,8 +80,8 @@ fun ToolsScreen(
 
     @Composable
     fun ToolListPage() {
-        ScreenScaffold(hideBottomBar = true) {
-            SettingsPage(title = "工具箱", onBack = onBack, expandable = true) {
+        ScreenScaffold(hideBottomBar = false) {
+            SettingsPage(title = "工具箱", onBack = {}, expandable = true, showBack = false) {
                 Spacer(Modifier.height(8.dp))
                 SettingsSectionTitle("校园服务与日程")
                 BoxWithConstraints(
@@ -103,7 +95,7 @@ fun ToolsScreen(
                                     subtitle = "官方节假日调休、课表与考试日期联动",
                                     icon = Icons.Filled.CalendarMonth,
                                     accent = SettingsAccents.Blue,
-                                    onClick = { sub = "calendar" },
+                                    onClick = { onSubChange("calendar") },
                                     modifier = Modifier.weight(1f),
                                 )
                                 ToolTile(
@@ -111,7 +103,7 @@ fun ToolsScreen(
                                     subtitle = "通知公告与新闻报道，支持附件下载",
                                     icon = Icons.Filled.Campaign,
                                     accent = SettingsAccents.Green,
-                                    onClick = { sub = "news" },
+                                    onClick = { onSubChange("news") },
                                     modifier = Modifier.weight(1f),
                                 )
                             }
@@ -131,7 +123,7 @@ fun ToolsScreen(
                                 subtitle = "官方节假日调休、课表与考试日期联动",
                                 icon = Icons.Filled.CalendarMonth,
                                 accent = SettingsAccents.Blue,
-                                onClick = { sub = "calendar" },
+                                onClick = { onSubChange("calendar") },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             ToolTile(
@@ -139,7 +131,7 @@ fun ToolsScreen(
                                 subtitle = "通知公告与新闻报道，支持附件下载",
                                 icon = Icons.Filled.Campaign,
                                 accent = SettingsAccents.Green,
-                                onClick = { sub = "news" },
+                                onClick = { onSubChange("news") },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             ToolTile(
@@ -153,27 +145,27 @@ fun ToolsScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(100.dp))
             }
         }
     }
 
     if (isWide) {
-        androidx.activity.compose.BackHandler(enabled = sub != null) { sub = null }
+        androidx.activity.compose.BackHandler(enabled = sub != null) { onSubChange(null) }
         when (sub) {
-            "calendar" -> MiniCalendarScreen(onBack = { sub = null })
-            "news" -> DeanNewsScreen(onBack = { sub = null })
+            "calendar" -> MiniCalendarScreen(onBack = { onSubChange(null) })
+            "news" -> DeanNewsScreen(onBack = { onSubChange(null) })
             else -> ToolListPage()
         }
     } else {
         PredictiveSlideOver(
             childKey = sub,
-            onRequestClose = { sub = null },
+            onRequestClose = { onSubChange(null) },
             parent = { ToolListPage() },
             child = { key ->
                 when (key) {
-                    "calendar" -> MiniCalendarScreen(onBack = { sub = null })
-                    "news" -> DeanNewsScreen(onBack = { sub = null })
+                    "calendar" -> MiniCalendarScreen(onBack = { onSubChange(null) })
+                    "news" -> DeanNewsScreen(onBack = { onSubChange(null) })
                 }
             },
         )

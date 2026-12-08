@@ -85,9 +85,11 @@ internal fun SettingsPage(
     title: String,
     onBack: () -> Unit,
     expandable: Boolean = false,
+    showBack: Boolean? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val embedded = LocalSettingsEmbedded.current
+    val showBackButton = showBack ?: !embedded
     val pageBase = settingsPageBase()
     val expandableNow = expandable && !embedded
     val density = LocalDensity.current
@@ -176,7 +178,7 @@ internal fun SettingsPage(
                 bandBrush = bandBrush,
                 // 宽屏侧栏折叠胶囊覆盖顶栏中央：标题按 rail 进度淡出（绘制阶段读取）
                 titleAlpha = LocalNavRailTitleAlpha.current,
-                navigationIcon = if (embedded) {
+                navigationIcon = if (!showBackButton) {
                     {}
                 } else {
                     {

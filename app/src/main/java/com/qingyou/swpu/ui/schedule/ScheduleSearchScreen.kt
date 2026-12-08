@@ -765,7 +765,8 @@ private fun ExamHitRow(hit: ExamHit) {
 private fun GradeLine(grade: GradeRecord, includeTeacher: Boolean, modifier: Modifier = Modifier) {
     val parts = buildList {
         add("成绩 ${grade.cj}")
-        if (grade.jd.isNotBlank() && grade.jd != "无") add("绩点 ${grade.jd}")
+        val gpa = grade.computedGpaText
+        if (gpa.isNotEmpty()) add("绩点 $gpa")
         if (grade.xf > 0) add("${creditText(grade.xf)} 学分")
         if (includeTeacher && grade.jsxm.isNotBlank() && grade.jsxm != "无") add("教师 ${grade.jsxm}")
     }
