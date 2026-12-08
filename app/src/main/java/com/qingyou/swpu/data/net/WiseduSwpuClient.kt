@@ -42,15 +42,23 @@ class WiseduSwpuClient(
     private val subAppMutex = Mutex()
     private val initializedSubApps = mutableSetOf<String>()
 
-    /** 将学校服务端偶发的 http:// 重定向强制升级为 https://，避免端口 80 超时。 */
-    private val httpsUpgradeInterceptor = Interceptor { chain ->
+    /** 确保请求始终走 HTTPS，并在网络层把服务端返回的 http:// 跳转改写为 https://（避免被系统明文限制或 80 端口超时拦截）。 */
+    private val httpsRequestInterceptor = Interceptor { chain ->
         var req = chain.request()
         if (req.url.host == DEFAULT_HOST && req.url.scheme == "http") {
             req = req.newBuilder()
                 .url(req.url.newBuilder().scheme("https").build())
                 .build()
         }
-        val resp = chain.proceed(req)
+        val withHeaders = req.newBuilder()
+            .header("User-Agent", BROWSER_UA)
+            .header("Referer", "$DEFAULT_BASE_URL/jwapp/sys/homeapp/home/index.html")
+            .build()
+        chain.proceed(withHeaders)
+    }
+
+    private val httpsLocationNetworkInterceptor = Interceptor { chain ->
+        val resp = chain.proceed(chain.request())
         val location = resp.header("Location")
         if (location != null && location.startsWith("http://$DEFAULT_HOST")) {
             resp.newBuilder()
@@ -63,7 +71,8 @@ class WiseduSwpuClient(
 
     private val http: OkHttpClient = OkHttpClient.Builder()
         .cookieJar(cookieStore)
-        .addInterceptor(httpsUpgradeInterceptor)
+        .addInterceptor(httpsRequestInterceptor)
+        .addNetworkInterceptor(httpsLocationNetworkInterceptor)
         .followRedirects(true)
         .followSslRedirects(true)
         .connectTimeout(12, TimeUnit.SECONDS)
@@ -71,15 +80,33 @@ class WiseduSwpuClient(
         .writeTimeout(15, TimeUnit.SECONDS)
         .build()
 
-    override suspend fun checkSession(): Boolean = withContext(Dispatchers.IO) {
-        if (!cookieStore.hasSession(DEFAULT_HOST)) return@withContext false
-        try {
-            val json = getJson("/jwapp/sys/homeapp/api/home/currentUser.do")
-            isApiSuccess(json) && json.optJSONObject("datas") != null
-        } catch (_: Exception) {
-            false
+    override suspend fun checkSession(): Boolean = verifySession() == null
+
+    override suspend fun verifySession(): String? = withContext(Dispatchers.IO) {
+        if (!cookieStore.hasSession(DEFAULT_HOST)) {
+            return@withContext "未读取到教务平台会话 Cookie，请先完成登录"
         }
+        val firstErr = tryVerifyEndpoint("/jwapp/sys/homeapp/api/home/currentUser.do") { json ->
+            isApiSuccess(json) && json.optJSONObject("datas") != null
+        }
+        if (firstErr == null) return@withContext null
+
+        // 兜底用学期列表接口验证（部分登录态下 currentUser 返回结构可能不同）
+        val secondErr = tryVerifyEndpoint("/jwapp/sys/homeapp/api/home/kb/xnxq.do") { json ->
+            isApiSuccess(json) && json.optJSONArray("datas") != null
+        }
+        if (secondErr == null) null else firstErr
     }
+
+    private fun tryVerifyEndpoint(path: String, valid: (JSONObject) -> Boolean): String? =
+        try {
+            val json = getJson(path)
+            if (valid(json)) null else "教务接口返回异常状态（code=${json.opt("code")}）"
+        } catch (e: EduException) {
+            e.message ?: "教务会话验证失败"
+        } catch (e: Exception) {
+            "网络请求异常（${e.javaClass.simpleName}：${e.message ?: "未知错误"}）"
+        }
 
     override suspend fun fetchSemesters(): List<Semester> = withContext(Dispatchers.IO) {
         val json = getJson("/jwapp/sys/homeapp/api/home/kb/xnxq.do")
@@ -499,5 +526,7 @@ class WiseduSwpuClient(
         const val DEFAULT_BASE_URL = "https://$DEFAULT_HOST"
         const val LOGIN_URL =
             "$DEFAULT_BASE_URL/jwapp/sys/jwauthapp/login-index.do?service=https%3A%2F%2Fdeanservices.swpu.edu.cn%2Fjwapp%2Fsys%2Fhomeapp%2Findex.do"
+        private const val BROWSER_UA =
+            "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
     }
 }

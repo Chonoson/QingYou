@@ -65,6 +65,7 @@ import com.qingyou.swpu.ui.glass.rememberCardBlurColors
 import com.qingyou.swpu.ui.settings.SectionLabel
 import com.qingyou.swpu.ui.settings.settingsCardBase
 import com.qingyou.swpu.ui.settings.settingsPageBase
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -91,25 +92,49 @@ fun LoginScreen(
     var showWebView by remember { mutableStateOf(false) }
     var verifying by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(hint) }
+    var currentWebUrl by remember { mutableStateOf<String?>(null) }
 
     fun captureCookiesAndVerify(auto: Boolean) {
         if (verifying) return
-        val cookieHeader = CookieManager.getInstance().getCookie(WiseduSwpuClient.DEFAULT_BASE_URL)
-        if (cookieHeader.isNullOrBlank()) {
-            if (!auto) error = "尚未检测到登录会话，请在网页中完成登录"
+        val cm = CookieManager.getInstance()
+        cm.flush()
+
+        // 按路径从宽到窄采集，确保 /jwapp 与 /jwapp/sys/homeapp 作用域 Cookie（如 JSESSIONID / _WEU）均被导入
+        val urlsToRead = buildList {
+            add(WiseduSwpuClient.DEFAULT_BASE_URL)
+            add("${WiseduSwpuClient.DEFAULT_BASE_URL}/jwapp/")
+            add("${WiseduSwpuClient.DEFAULT_BASE_URL}/jwapp/sys/homeapp/")
+            add("${WiseduSwpuClient.DEFAULT_BASE_URL}/jwapp/sys/homeapp/home/index.html")
+            add("${WiseduSwpuClient.DEFAULT_BASE_URL}/jwapp/sys/homeapp/api/home/currentUser.do")
+            currentWebUrl?.takeIf { it.startsWith("https://${WiseduSwpuClient.DEFAULT_HOST}") }?.let { add(it) }
+        }.distinct()
+
+        var importedAny = false
+        for (u in urlsToRead) {
+            val header = cm.getCookie(u)
+            if (!header.isNullOrBlank()) {
+                app.cookieStore.importFromWebViewCookieHeader(WiseduSwpuClient.DEFAULT_HOST, header)
+                importedAny = true
+            }
+        }
+
+        if (!importedAny) {
+            if (!auto) error = "尚未检测到登录 Cookie，请先完成登录"
             return
         }
         verifying = true
+        error = null
         scope.launch {
-            app.cookieStore.importFromWebViewCookieHeader(WiseduSwpuClient.DEFAULT_HOST, cookieHeader)
-            val ok = runCatching { app.client.checkSession() }.getOrDefault(false)
+            if (auto) delay(500)
+            val failReason = runCatching { app.client.verifySession() }
+                .getOrElse { "校验异常：${it.message ?: it.javaClass.simpleName}" }
             verifying = false
-            if (ok) {
+            if (failReason == null) {
                 error = null
                 showWebView = false
                 onLoggedIn()
             } else if (!auto) {
-                error = "会话验证未通过，请确认已成功进入教务首页后重试"
+                error = "会话验证未通过：$failReason"
             }
         }
     }
@@ -120,6 +145,7 @@ fun LoginScreen(
             verifying = verifying,
             error = error,
             onBack = { showWebView = false },
+            onUrlChanged = { currentWebUrl = it },
             onHomeReached = { captureCookiesAndVerify(auto = true) },
             onManualConfirm = { captureCookiesAndVerify(auto = false) },
         )
@@ -263,6 +289,7 @@ private fun SwpuWebLoginView(
     verifying: Boolean,
     error: String?,
     onBack: () -> Unit,
+    onUrlChanged: (String?) -> Unit,
     onHomeReached: () -> Unit,
     onManualConfirm: () -> Unit,
 ) {
@@ -363,14 +390,12 @@ private fun SwpuWebLoginView(
 
                             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                                 pageLoading = true
-                                if (!triggeredSuccess && url != null && isPortalHomeUrl(url)) {
-                                    triggeredSuccess = true
-                                    onHomeReached()
-                                }
+                                onUrlChanged(url)
                             }
 
                             override fun onPageFinished(view: WebView, url: String?) {
                                 pageLoading = false
+                                onUrlChanged(url)
                                 CookieManager.getInstance().flush()
                                 if (!triggeredSuccess && url != null && isPortalHomeUrl(url)) {
                                     triggeredSuccess = true

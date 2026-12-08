@@ -48,6 +48,10 @@ interface EduClient {
     /** 校验当前本地会话是否仍然有效。 */
     suspend fun checkSession(): Boolean
 
+    /** 校验当前本地会话并返回诊断信息；返回 null 表示验证通过。 */
+    suspend fun verifySession(): String? =
+        if (checkSession()) null else "会话校验失败"
+
     /** 获取可选学期列表（已按时间倒序排列）。 */
     suspend fun fetchSemesters(): List<Semester>
 
