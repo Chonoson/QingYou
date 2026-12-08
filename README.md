@@ -25,6 +25,18 @@
 3. **不存储任何数据**：
    - 宿舍电费快捷入口仅调起系统浏览器访问官方后勤页面，应用内不记录任何寝室号或充值凭据。
 
+## 下载安装（含国内高速下载）
+
+前往 [GitHub Releases](https://github.com/Ptfoxa/QingYou/releases/latest) 获取最新正式安装包（仅支持 `arm64-v8a` 架构 Android 8.0+ 设备）：
+
+- **GitHub 官方直链**：  
+  `https://github.com/Ptfoxa/QingYou/releases/download/v0.1.0/QingYou-v0.1.0-arm64-v8a.apk`
+- **国内高速镜像加速（无需科学上网，推荐直接点击下载）**：
+  - 加速通道 1（ghfast）：[点击下载 QingYou-v0.1.0-arm64-v8a.apk](https://ghfast.top/https://github.com/Ptfoxa/QingYou/releases/download/v0.1.0/QingYou-v0.1.0-arm64-v8a.apk)
+  - 加速通道 2（gh-proxy）：[点击下载 QingYou-v0.1.0-arm64-v8a.apk](https://gh-proxy.com/https://github.com/Ptfoxa/QingYou/releases/download/v0.1.0/QingYou-v0.1.0-arm64-v8a.apk)
+
+> **提示**：如遇系统提示「未知来源应用」属于个人开发包正常提示；请在 Release 页面核对 `SHA-256` 校验值。若希望后续在 App 内实现国内源自动检查更新，可将安装包同步一份到 Gitee Releases，并在 `ProjectRepo.GITEE_SLUG` 中填入仓库地址。
+
 ## 构建说明
 
 - **环境要求**：JDK 17+（CI 使用 Temurin 21）、Android SDK（`compileSdk` 为 `android-37.2`，`minSdk 26`，默认仅构建 `arm64-v8a`）。

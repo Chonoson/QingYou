@@ -16,6 +16,7 @@ captures/
 # 本地生成物
 *.log
 .tmp_icon/
+release-apk/
 
 # 正式签名密钥与密码（绝不入库）
 *.jks
