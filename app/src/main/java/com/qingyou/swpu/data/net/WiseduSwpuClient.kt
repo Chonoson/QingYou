@@ -208,17 +208,22 @@ class WiseduSwpuClient(
             val room = if (place.contains("/")) place.substringAfter("/").trim() else place
             val rawDate = cleanText(o.optString("examDate", ""))
             val dateOnly = Regex("""\d{4}-\d{2}-\d{2}""").find(rawDate)?.value ?: ""
+            val zhDate = runCatching {
+                val d = LocalDate.parse(dateOnly)
+                String.format(java.util.Locale.US, "%04d年%02d月%02d日", d.year, d.monthValue, d.dayOfMonth)
+            }.getOrNull() ?: dateOnly
             val start = cleanText(o.optString("startTime", ""))
             val end = cleanText(o.optString("endTime", ""))
             val desc = cleanText(o.optString("examTimeDescription", ""))
-            val formattedTime = when {
-                dateOnly.isNotEmpty() && start.isNotEmpty() && end.isNotEmpty() ->
-                    "$dateOnly($start-$end)"
-                dateOnly.isNotEmpty() && start.isNotEmpty() ->
-                    "$dateOnly($start)"
+            val rawFormatted = when {
+                zhDate.isNotEmpty() && start.isNotEmpty() && end.isNotEmpty() ->
+                    "$zhDate $start-$end"
+                zhDate.isNotEmpty() && start.isNotEmpty() ->
+                    "$zhDate $start"
                 desc.isNotEmpty() -> desc
-                else -> dateOnly
+                else -> zhDate
             }
+            val formattedTime = com.qingyou.swpu.data.model.formatExamDisplayTime(rawFormatted)
             result.add(
                 ExamRecord(
                     kcmc = cleanText(o.optString("courseName", "")).ifEmpty { "未知课程" },

@@ -54,6 +54,7 @@ import com.qingyou.swpu.data.model.MakeupDay
 import com.qingyou.swpu.data.model.WeekDates
 import com.qingyou.swpu.data.model.examCountdownText
 import com.qingyou.swpu.data.model.formatExamDate
+import com.qingyou.swpu.data.model.formatExamDisplayTime
 import com.qingyou.swpu.data.model.kDefaultSectionTimes
 import com.qingyou.swpu.data.model.parseExamStart
 import com.qingyou.swpu.ui.ScreenScaffold
@@ -307,7 +308,7 @@ fun MiniCalendarScreen(onBack: () -> Unit) {
                                 }
                                 Spacer(Modifier.height(3.dp))
                                 val info = buildString {
-                                    append(exam.kssj)
+                                    append(formatExamDisplayTime(exam.kssj))
                                     if (room.isNotEmpty()) append(" · ").append(room)
                                     if (exam.zwh.isNotEmpty()) append(" · 座位 ").append(exam.zwh)
                                 }

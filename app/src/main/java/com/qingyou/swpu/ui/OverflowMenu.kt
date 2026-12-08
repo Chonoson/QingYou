@@ -189,30 +189,6 @@ fun AppOverflowMenu(
             },
         )
         GlassPopupItem(
-            text = "月视图日历",
-            summaryColor = MiuixTheme.colorScheme.onSurfaceContainer,
-            onClick = {
-                state.closeForNavigation()
-                onOpenCalendar()
-            },
-        )
-        GlassPopupItem(
-            text = "教务处通知",
-            summaryColor = MiuixTheme.colorScheme.onSurfaceContainer,
-            onClick = {
-                state.closeForNavigation()
-                onOpenNews()
-            },
-        )
-        GlassPopupItem(
-            text = "工具箱",
-            summaryColor = MiuixTheme.colorScheme.onSurfaceContainer,
-            onClick = {
-                state.closeForNavigation()
-                onOpenTools()
-            },
-        )
-        GlassPopupItem(
             text = "手动刷新",
             summaryColor = MiuixTheme.colorScheme.onSurfaceContainer,
             onClick = {

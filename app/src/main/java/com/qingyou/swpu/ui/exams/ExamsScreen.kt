@@ -83,6 +83,8 @@ import com.qingyou.swpu.data.model.GradeStats
 import com.qingyou.swpu.data.model.Semester
 import com.qingyou.swpu.data.model.computeGradeStats
 import com.qingyou.swpu.data.model.examCountdownText
+import com.qingyou.swpu.data.model.formatExamDisplayTime
+import com.qingyou.swpu.data.model.parseExamEnd
 import com.qingyou.swpu.data.model.parseExamStart
 import com.qingyou.swpu.data.net.EduException
 import com.qingyou.swpu.ui.schedule.SchedulePageCache
@@ -128,6 +130,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 /**
  * 考试页：左右滑动切换「考试时间 / 成绩」Tab，含倒计时、学期回退、缓存、主动刷新。
@@ -781,20 +784,28 @@ private fun ExamTabContent(
                     }
                 }
                 else -> {
-                    val now = remember { LocalDateTime.now() }
-                    val upcoming = remember(exams) {
+                    var now by remember {
+                        mutableStateOf(LocalDateTime.now(ZoneId.systemDefault()))
+                    }
+                    LaunchedEffect(Unit) {
+                        while (true) {
+                            now = LocalDateTime.now(ZoneId.systemDefault())
+                            delay(60_000L)
+                        }
+                    }
+                    val upcoming = remember(exams, now) {
                         exams
                             .filter { e ->
-                                val s = parseExamStart(e.kssj)
-                                s == null || !s.isBefore(now)
+                                val endOrStart = parseExamEnd(e.kssj) ?: parseExamStart(e.kssj)
+                                endOrStart == null || !endOrStart.isBefore(now)
                             }
                             .sortedBy { parseExamStart(it.kssj) ?: LocalDateTime.MAX }
                     }
-                    val finished = remember(exams) {
+                    val finished = remember(exams, now) {
                         exams
                             .filter { e ->
-                                val s = parseExamStart(e.kssj)
-                                s != null && s.isBefore(now)
+                                val endOrStart = parseExamEnd(e.kssj) ?: parseExamStart(e.kssj)
+                                endOrStart != null && endOrStart.isBefore(now)
                             }
                             .sortedByDescending { parseExamStart(it.kssj) }
                     }
@@ -867,7 +878,7 @@ private fun ExamRow(
     val start = parseExamStart(e.kssj)
     val room = listOf(e.xqmc, e.jxlmc, e.cdmc).filter { it.isNotEmpty() }.joinToString(" ")
     val timeLine = buildString {
-        append(e.kssj)
+        append(formatExamDisplayTime(e.kssj))
         if (room.isNotEmpty()) append(" · ").append(room)
         if (e.zwh.isNotEmpty()) append(" · 座位 ").append(e.zwh)
     }
