@@ -2,6 +2,8 @@ package com.qingyou.swpu.data.net
 
 import com.qingyou.swpu.data.model.Course
 import com.qingyou.swpu.data.model.ExamRecord
+import com.qingyou.swpu.data.model.FreeClassroom
+import com.qingyou.swpu.data.model.FreeClassroomQuery
 import com.qingyou.swpu.data.model.GradeRecord
 import com.qingyou.swpu.data.model.OfficialGpa
 import com.qingyou.swpu.data.model.ScheduleResult
@@ -18,6 +20,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URLEncoder
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
@@ -345,6 +348,61 @@ class WiseduSwpuClient(
         } catch (_: Exception) {
             null
         }
+    }
+
+    override suspend fun fetchFreeClassrooms(query: FreeClassroomQuery): List<FreeClassroom> =
+        withContext(Dispatchers.IO) {
+            ensureSubAppSession(ClassroomEndpoint.SUB_APP)
+            val form = ClassroomEndpoint.formParams(query)
+            val json = if (ClassroomEndpoint.USE_POST) {
+                postFormJson(ClassroomEndpoint.QUERY_PATH, form)
+            } else {
+                val qs = form.entries.joinToString("&") { (k, v) ->
+                    "$k=${URLEncoder.encode(v, "UTF-8")}"
+                }
+                getJson("${ClassroomEndpoint.QUERY_PATH}?$qs")
+            }
+            ensureApiSuccess(json, "查询空闲教室失败")
+            parseFreeClassroomRows(json)
+        }
+
+    /** 兼容几种金智返回结构：datas.<模块>.rows / datas.rows / 顶层 rows 或 list。 */
+    private fun parseFreeClassroomRows(json: JSONObject): List<FreeClassroom> {
+        val rows = json.optJSONObject("datas")?.let { d ->
+            d.optJSONObject("cxxkjs")?.optJSONArray("rows")
+                ?: d.optJSONObject("kxjscx")?.optJSONArray("rows")
+                ?: d.optJSONArray("rows")
+                ?: d.optJSONArray("list")
+        }
+            ?: json.optJSONArray("datas")
+            ?: json.optJSONArray("rows")
+            ?: json.optJSONArray("list")
+            ?: return emptyList()
+
+        val result = mutableListOf<FreeClassroom>()
+        for (i in 0 until rows.length()) {
+            val row = rows.optJSONObject(i) ?: continue
+            val room = firstNonEmpty(row, ClassroomEndpoint.ROOM_KEYS)
+            if (room.isEmpty()) continue
+            result.add(
+                FreeClassroom(
+                    room = room,
+                    building = firstNonEmpty(row, ClassroomEndpoint.BUILDING_KEYS),
+                    campus = firstNonEmpty(row, ClassroomEndpoint.CAMPUS_KEYS),
+                    capacity = firstNonEmpty(row, ClassroomEndpoint.CAPACITY_KEYS).toIntOrNull(),
+                    note = firstNonEmpty(row, ClassroomEndpoint.NOTE_KEYS),
+                ),
+            )
+        }
+        return result
+    }
+
+    private fun firstNonEmpty(row: JSONObject, keys: List<String>): String {
+        for (key in keys) {
+            val value = cleanText(row.optString(key, ""))
+            if (value.isNotEmpty()) return value
+        }
+        return ""
     }
 
     override suspend fun logout() = withContext(Dispatchers.IO) {

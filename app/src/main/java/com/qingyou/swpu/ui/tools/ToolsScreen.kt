@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.MeetingRoom
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -61,7 +62,9 @@ import top.yukonga.miuix.kmp.squircle.squircleSurface
  * - 月视图日历（节假日调休 + 个人课表 + 考试日期联动）
  * - 教务处通知（西南石油大学教务处官网通知公告 & 新闻报道）
  * - 宿舍电费快捷入口（跳转后勤服务网 hqfw.swpu.edu.cn，不在本地存任何后勤凭据）
+ * - 空闲教室查询入口（应用内 WebView 子页，复用教务登录态，不记录查询条件）
  */
+
 @Composable
 fun ToolsScreen(
     sub: String? = null,
@@ -115,6 +118,14 @@ fun ToolsScreen(
                                 onClick = { openElectricityPortal() },
                                 modifier = Modifier.fillMaxWidth(),
                             )
+                            ToolTile(
+                                title = "空闲教室查询",
+                                subtitle = "原生查询，按周次与节次筛选空闲教室",
+                                icon = Icons.Filled.MeetingRoom,
+                                accent = SettingsAccents.Purple,
+                                onClick = { onSubChange("classrooms") },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -142,6 +153,14 @@ fun ToolsScreen(
                                 onClick = { openElectricityPortal() },
                                 modifier = Modifier.fillMaxWidth(),
                             )
+                            ToolTile(
+                                title = "空闲教室查询",
+                                subtitle = "原生查询，按周次与节次筛选空闲教室",
+                                icon = Icons.Filled.MeetingRoom,
+                                accent = SettingsAccents.Purple,
+                                onClick = { onSubChange("classrooms") },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                 }
@@ -155,6 +174,11 @@ fun ToolsScreen(
         when (sub) {
             "calendar" -> MiniCalendarScreen(onBack = { onSubChange(null) })
             "news" -> DeanNewsScreen(onBack = { onSubChange(null) })
+            "classroom" -> ClassroomScreen(onBack = { onSubChange(null) })
+            "classrooms" -> FreeClassroomScreen(
+                onBack = { onSubChange(null) },
+                onOpenWeb = { onSubChange("classroom") },
+            )
             else -> ToolListPage()
         }
     } else {
@@ -166,6 +190,11 @@ fun ToolsScreen(
                 when (key) {
                     "calendar" -> MiniCalendarScreen(onBack = { onSubChange(null) })
                     "news" -> DeanNewsScreen(onBack = { onSubChange(null) })
+                    "classroom" -> ClassroomScreen(onBack = { onSubChange(null) })
+                    "classrooms" -> FreeClassroomScreen(
+                        onBack = { onSubChange(null) },
+                        onOpenWeb = { onSubChange("classroom") },
+                    )
                 }
             },
         )

@@ -1,6 +1,8 @@
 package com.qingyou.swpu.data.net
 
 import com.qingyou.swpu.data.model.ExamRecord
+import com.qingyou.swpu.data.model.FreeClassroom
+import com.qingyou.swpu.data.model.FreeClassroomQuery
 import com.qingyou.swpu.data.model.GradeRecord
 import com.qingyou.swpu.data.model.OfficialGpa
 import com.qingyou.swpu.data.model.ScheduleResult
@@ -72,6 +74,12 @@ interface EduClient {
 
     /** 拉取教务系统统计的官方 GPA（失败返回 null，不阻塞成绩展示）。 */
     suspend fun fetchOfficialGpa(semesterCode: String = "*"): OfficialGpa?
+
+    /**
+     * 查询指定周次/星期/节次的空闲教室（只读，单次用户触发）。
+     * 接口契约集中在 [ClassroomEndpoint]，未抓包确认前可能返回空列表或抛 [EduException]。
+     */
+    suspend fun fetchFreeClassrooms(query: FreeClassroomQuery): List<FreeClassroom>
 
     /** 按时间倒序整理学期列表。 */
     fun sortSemesters(semesters: List<Semester>): List<Semester> =
