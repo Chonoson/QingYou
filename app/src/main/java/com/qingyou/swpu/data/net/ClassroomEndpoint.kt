@@ -7,7 +7,7 @@ import com.qingyou.swpu.data.model.FreeClassroomQuery
  *
  * 请求：
  * - POST https://deanservices.swpu.edu.cn/jwapp/sys/kxjas/modules/kxjscx/cxkxjs.do
- * - 表单参数见 [formParams]；子应用预热路径 /jwapp/sys/kxjas/*default/index.do
+ * - 表单参数见 [formParams]；预热路径为 kxjas 应用下的 default 首页（详见 SUB_APP 说明）
  *
  * 返回：
  * - {"code":"0","datas":{"rows":[...]},"totalSize":N,"success":true}
